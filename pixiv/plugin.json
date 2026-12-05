@@ -1,10 +1,10 @@
 {
   "metadata": {
     "name": "Pixiv Novel",
-	"nsfw": true,
+    "nsfw": true,
     "author": "IHuy",
-    "version": 1,
-    "source": "https://www.pixiv.net/en/tags/%E4%B8%AD%E6%96%87/novels",
+    "version": 2,
+    "source": "https://www.pixiv.net/",
     "regexp": "https?://(?:www\\.)?pixiv\\.net/(?:\\w+/)?(?:novel/(?:series/\\d+|show\\.php\\?id=\\d+|\\d+)|users/\\d+).*",
     "description": "Đọc truyện trên trang https://www.pixiv.net",
     "locale": "zh_CN",
@@ -22,13 +22,24 @@
     "scan_chapters": {
       "title": "Số chương đầu quét ảnh ở trang chi tiết series (0 = tắt)",
       "default": "2",
-      "values": ["0", "1", "2", "3", "5", "10"],
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "5",
+        "10"
+      ],
       "mode": "select"
     },
     "image_quality": {
       "title": "Chất lượng ảnh trong chương",
       "default": "Nhỏ",
-      "values": ["Nhỏ", "Vừa", "Gốc"],
+      "values": [
+        "Nhỏ",
+        "Vừa",
+        "Gốc"
+      ],
       "mode": "select"
     },
     "custom_tags": {
