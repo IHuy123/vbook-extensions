@@ -22,6 +22,13 @@ function execute(input, page) {
     return Response.success(items, next);
 }
 
+// API ranking trả cover 100x100 → nâng lên 600x600 (cùng kích thước với search) rồi mới proxy.
+function rankingCover(url) {
+    if (!url) return "";
+    url = String(url).replace(/\/c\/\d+x\d+\//, "/c/600x600/");
+    return imgUrl(url);
+}
+
 // Map item ranking (snake_case) → format vBook, ưu tiên series nếu có
 function rankingToList(data) {
     var out = [], seen = {};
@@ -47,7 +54,7 @@ function rankingToList(data) {
             link: isSeries
                 ? BASE_URL + "/novel/series/" + seriesId
                 : novelLink(n.id),
-            cover: imgUrl(n.url || ""),
+            cover: rankingCover(n.url || ""),
             description: desc,
             host: BASE_URL
         });
