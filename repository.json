@@ -9,7 +9,7 @@
       "author": "IHuy",
       "path": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/pixiv/plugin.zip",
       "icon": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/pixiv/icon.png",
-      "version": 1,
+      "version": 2,
       "source": "https://www.pixiv.net",
       "description": "Đọc truyện Pixiv (R-18 cần cookie đăng nhập)",
       "type": "chinese_novel",
