@@ -61,12 +61,6 @@ function searchTag(tag, page, mode, sMode) {
     return Response.success(toList(data), data.length > 0 ? String(page + 1) : "");
 }
 
-// Bỏ tiền tố kiểu "#1 ", "#2 ", "＃3 " ở đầu tên chương
-function cleanTitle(t) {
-    t = (t || "").replace(/^\s*[#＃]\s*\d+(?:\.\d+)?\s*[:：.\-]?\s*/, "");
-    return t.trim();
-}
-
 function imgUrl(u) {
     if (!u) return "";
     u = String(u);
@@ -216,4 +210,253 @@ function authorChip(userId, name, followed) {
 // Dòng "Tác giả: tên" trong phần thông tin của trang chi tiết
 function authorLine(name, followed) {
     return "Tác giả: " + name + (followed === true ? " ★ Đã theo dõi" : "");
+}
+
+// ========== Tag tự động / tần suất / danh sách đen ==========
+// custom_tags (localDatabase): danh sách tag đang dùng (cài đặt "Tag của bạn")
+// tag_blacklist (localDatabase): tag bị chặn tự động
+// localStorage tag_freq: { "normKey": { name, count } }
+// localStorage tag_seen_ids: { "n123": 1, "s456": 1 } — mỗi truyện/series chỉ đếm 1 lần
+// localStorage tag_snapshot: JSON mảng tên tag đã biết (cập nhật mỗi lần thêm/đồng bộ) — phát hiện user xóa trong cài đặt
+
+var TAG_TABLE = "custom_tags";
+var TAG_BL_TABLE = "tag_blacklist";
+var TAG_FREQ_KEY = "tag_freq";
+var TAG_SEEN_KEY = "tag_seen_ids";
+var TAG_SNAP_KEY = "tag_snapshot";
+
+function normKey(t) {
+    return String(t || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "").toLowerCase();
+}
+
+function tagReadJson(key, fallback) {
+    try {
+        var v = localStorage.getItem(key);
+        if (v === null || v === undefined || v === "") return fallback;
+        return JSON.parse(String(v));
+    } catch (e) {
+        return fallback;
+    }
+}
+function tagWriteJson(key, obj) {
+    try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {}
+}
+
+function tagDbList(table) {
+    try {
+        var rows = localDatabase.list("", table);
+        if (rows === null || rows === undefined) return null;
+        var out = [];
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i] && rows[i].key) out.push(String(rows[i].key));
+        }
+        return out;
+    } catch (e) {
+        return null;
+    }
+}
+
+function tagDbUpsert(table, key, value) {
+    try { return !!localDatabase.upsert("", table, key, value || "1"); } catch (e) { return false; }
+}
+
+function isBlacklisted(name) {
+    var rows = tagDbList(TAG_BL_TABLE);
+    if (!rows) return false;
+    var k = normKey(name);
+    for (var i = 0; i < rows.length; i++) {
+        if (normKey(rows[i]) === k) return true;
+    }
+    return false;
+}
+
+// ----- Snapshot: danh sách tên tag đã biết (để nhận ra tag vừa bị xóa) -----
+function snapRead() {
+    var a = tagReadJson(TAG_SNAP_KEY, []);
+    return Array.isArray(a) ? a : [];
+}
+function snapWrite(arr) { tagWriteJson(TAG_SNAP_KEY, arr); }
+function snapHas(arr, name) {
+    var k = normKey(name);
+    for (var i = 0; i < arr.length; i++) {
+        if (normKey(arr[i]) === k) return true;
+    }
+    return false;
+}
+function snapAdd(name) {
+    var a = snapRead();
+    if (!snapHas(a, name)) { a.push(name); snapWrite(a); }
+}
+function snapRemove(name) {
+    var k = normKey(name);
+    snapWrite(snapRead().filter(function (t) { return normKey(t) !== k; }));
+}
+
+// Đồng bộ việc XÓA: tag có trong snapshot nhưng nay không còn trong "Tag của bạn" → danh sách đen.
+// Gọi ở đầu mọi thao tác liên quan tới tag (mở Thể loại, mở trang chi tiết, nhập hàng loạt)
+// để không bỏ sót việc xóa, kể cả khi user không mở Thể loại ngay sau khi xóa.
+function reconcileTags() {
+    var current = tagDbList(TAG_TABLE);
+    if (current === null) return;          // không đọc được DB: KHÔNG coi là đã xóa hết
+    var curKeys = {};
+    current.forEach(function (t) { curKeys[normKey(t)] = 1; });
+
+    var prev = snapRead(), kept = [];
+    prev.forEach(function (t) {
+        var k = normKey(t);
+        if (!k) return;
+        if (curKeys[k]) { kept.push(t); return; }
+        blockTag(t, "deleted");
+    });
+    current.forEach(function (t) { if (!snapHas(kept, t)) kept.push(t); });
+    snapWrite(kept);
+}
+
+// ----- Tự động chặn -----
+// Một tag bị chặn tự động nếu:
+//   1. chứa chữ Nhật (hiragana / katakana), ví dụ "オリジナル";
+//   2. chỉ có ký tự đặc biệt (ví dụ ",", "♡");
+//   3. gồm từ 2 đoạn trở lên ngăn bởi ký tự đặc biệt, ví dụ "中文/中国语/Chinese", "BL・GL", "Re:Zero".
+// Không tính là ký tự đặc biệt: chữ, số, dấu cách, dấu gạch ngang "-" và nháy "'" (để giữ "R-18", "Sci-Fi", "Let's").
+// Giới hạn: tag Nhật chỉ toàn Hán tự (ví dụ "恋愛") không có kana nên không nhận ra được.
+var DEFAULT_BLOCKED = ["中文"];
+var KANA_RE = /[\u3041-\u3096\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\uFF66-\uFF9D]/;
+
+// true nếu ký tự là ký tự đặc biệt (dùng để tách đoạn)
+function isSpecialChar(code) {
+    if (code >= 0x21 && code <= 0x2F) return code !== 0x2D && code !== 0x27; // ASCII punct, trừ - và '
+    if (code >= 0x3A && code <= 0x40) return true;
+    if (code >= 0x5B && code <= 0x60) return true;
+    if (code >= 0x7B && code <= 0x7E) return true;
+    if (code >= 0xA1 && code <= 0xBF) return true;            // Latin-1 punct (gồm ·)
+    if (code >= 0x3000 && code <= 0x303F) return code !== 0x3005 && code !== 0x3006 && code !== 0x3007; // CJK punct
+    if (code === 0x30FB) return true;                          // ・ katakana middle dot
+    if (code >= 0xFF01 && code <= 0xFF0F) return true;         // fullwidth punct
+    if (code >= 0xFF1A && code <= 0xFF20) return true;
+    if (code >= 0xFF3B && code <= 0xFF40) return true;
+    if (code >= 0xFF5B && code <= 0xFF65) return true;
+    if (code >= 0x2000 && code <= 0x2BFF) return true;         // general punct, ký hiệu, mũi tên, ★ ♡ ...
+    if (code >= 0xD800 && code <= 0xDFFF) return true;         // surrogate (emoji ngoài BMP)
+    return false;
+}
+
+// Lý do chặn ("" nếu không bị chặn)
+function tagBlockReason(name) {
+    var t = normKey(name);
+    if (!t) return "trống";
+    if (KANA_RE.test(t)) return "tiếng Nhật";
+    var runs = 0, inRun = false;
+    for (var i = 0; i < t.length; i++) {
+        var code = t.charCodeAt(i);
+        if (isSpecialChar(code)) {
+            inRun = false;
+        } else if (!inRun) {
+            inRun = true;
+            runs++;
+        }
+    }
+    if (runs === 0) return "chỉ ký tự đặc biệt";
+    if (runs >= 2) return "nhiều đoạn";
+    return "";
+}
+
+// Chuyển tag vào danh sách đen: bỏ khỏi "Tag của bạn", gỡ tần suất và snapshot
+function blockTag(name, reason) {
+    if (!name) return;
+    tagDbUpsert(TAG_BL_TABLE, name, reason || "1");
+    try { localDatabase.delete("", TAG_TABLE, name); } catch (e) {}
+    removeTagFreq(name);
+    snapRemove(name);
+}
+
+// Trả true nếu tag bị chặn tự động (đã được đưa vào danh sách đen)
+function autoBlockJunk(name) {
+    if (tagBlockReason(name) === "") return false;
+    blockTag(name, "auto");
+    return true;
+}
+
+// Thêm DEFAULT_BLOCKED vào danh sách đen đúng một lần (cờ bl_seed_v1)
+function seedDefaultBlacklist() {
+    try { if (localStorage.getItem("bl_seed_v1")) return; } catch (e) { return; }
+    DEFAULT_BLOCKED.forEach(function (t) { if (!isBlacklisted(t)) blockTag(t, "default"); });
+    try { localStorage.setItem("bl_seed_v1", "1"); } catch (e) {}
+}
+
+// Lấy tên tag thô từ object tags của Pixiv (novel/series)
+function extractTagNames(tags) {
+    var arr = [];
+    if (!tags) return arr;
+    if (tags.tags) tags = tags.tags;
+    (tags || []).forEach(function (t) {
+        var name = typeof t === "string" ? t : (t && t.tag ? t.tag : "");
+        name = String(name || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+        if (name && name.length <= 60) arr.push(name);
+    });
+    return arr;
+}
+
+function getFreqMap() {
+    var m = tagReadJson(TAG_FREQ_KEY, {});
+    return m && typeof m === "object" ? m : {};
+}
+
+function setFreqMap(m) {
+    tagWriteJson(TAG_FREQ_KEY, m || {});
+}
+
+function getTagCount(name) {
+    var m = getFreqMap();
+    var e = m[normKey(name)];
+    return e && e.count ? parseInt(e.count, 10) || 0 : 0;
+}
+
+// Cộng count; đồng thời đảm bảo tag có trong custom_tags (hiện ở Thể loại + cài đặt)
+function incTagCount(name, by) {
+    if (!name) return;
+    by = by || 1;
+    var k = normKey(name);
+    if (!k) return;
+    var m = getFreqMap();
+    var e = m[k];
+    if (e) {
+        e.count = (parseInt(e.count, 10) || 0) + by;
+        if (name && name !== e.name) e.name = name;
+    } else {
+        m[k] = { name: name, count: by };
+    }
+    setFreqMap(m);
+    tagDbUpsert(TAG_TABLE, name, "1");
+    snapAdd(name);
+}
+
+function removeTagFreq(name) {
+    var m = getFreqMap();
+    var k = normKey(name);
+    if (m[k]) {
+        delete m[k];
+        setFreqMap(m);
+    }
+}
+
+// Thu thập tag từ 1 truyện/series khi mở trang chi tiết.
+// workKey: "n{id}" hoặc "s{id}" — mỗi tác phẩm chỉ đếm 1 lần (tránh mở lại bị cộng dồn).
+function collectNovelTags(tags, workKey) {
+    seedDefaultBlacklist();
+    reconcileTags();
+    if (!workKey) return;
+    var seen = tagReadJson(TAG_SEEN_KEY, {});
+    if (seen[workKey]) return;
+    seen[workKey] = 1;
+    tagWriteJson(TAG_SEEN_KEY, seen);
+
+    var names = extractTagNames(tags);
+    var added = 0;
+    names.forEach(function (name) {
+        if (isBlacklisted(name)) return;
+        if (autoBlockJunk(name)) return;
+        incTagCount(name, 1);
+        added++;
+    });
+    if (added > 0) console.log("tag auto: " + workKey + " +" + added + " tag");
 }

@@ -1,7 +1,7 @@
 load("config.js");
 // Truyện liên quan. input = ID truyện.
 // Trang 1: /recommend/init (18 truyện + nextIds).
-// Trang 2+: lấy tiếp từ nextIds (đã cache), batch qua /ajax/user/1/novels.
+// Trang 2+: lấy tiếp từ nextIds đã cache, batch qua /ajax/user/1/novels.
 var PER = 18;
 
 function execute(input, page) {
@@ -13,7 +13,7 @@ function execute(input, page) {
 
     var cacheKey = "similar_" + novelId;
     var nextIds = null;
-    try { nextIds = JSON.parse(cacheStorage.getItem(cacheKey) || "null"); } catch (e) {}
+    try { nextIds = JSON.parse(cacheStorage.getItem(cacheKey) || "null"); } catch (e) { nextIds = null; }
 
     if (page === 1 || !nextIds) {
         var body = api("/ajax/novel/" + novelId + "/recommend/init?limit=" + PER + "&lang=zh");

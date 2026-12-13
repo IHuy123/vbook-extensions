@@ -1,25 +1,14 @@
-// Thể loại = tag Pixiv (nội dung R-18). Mỗi tag mở bằng homer18.js (tìm chế độ r18, khớp đúng tag).
+// Thể loại = tag Pixiv (R-18). Mỗi tag mở bằng homer18.js.
 //
-// Có 2 nguồn tag:
-//   1. Danh sách có sẵn (BUILTIN bên dưới) — hiện để trống; có thể điền sẵn các tag đi kèm bản cài.
-//   2. Tag của bạn, thêm trong Cài đặt extension:
-//        - "Tag của bạn": thêm/sửa/xóa từng tag (lưu trong localDatabase, khóa = tag nên không thể trùng).
-//        - "Thêm hàng loạt tag": dán nhiều tag cách nhau bằng dấu phẩy hoặc xuống dòng.
-//          Chỉ nhập khi nội dung ô này THAY ĐỔI; tag đã có (kể cả trùng chữ hoa/thường hay trùng danh sách
-//          có sẵn) được bỏ qua và đếm là "trùng". Xóa một tag khỏi "Tag của bạn" thì nó không tự quay lại.
-// Danh sách hiển thị luôn được bỏ trùng; tag của bạn xếp trước.
+// Nguồn tag (một danh sách chung, xếp theo số lần xuất hiện):
+//   1. Tự động: mở trang chi tiết truyện/series → collectNovelTags (config.js)
+//   2. Thủ công: "Tag của bạn" + "Thêm hàng loạt tag" trong Cài đặt
+// Xóa tag trong "Tag của bạn" → vào "Danh sách đen tag" (chặn tự động).
+//   Việc xóa được ghi nhận mỗi lần mở Thể loại hoặc trang chi tiết, không cần mở Thể loại ngay.
+// Tự động chặn: tag có chữ Nhật (kana), chỉ có ký tự đặc biệt (ví dụ ","), hoặc gồm nhiều đoạn ngăn bởi ký tự đặc biệt (ví dụ "中文/中国语/Chinese").
+//   Tag tự chặn vẫn hiện trong "Danh sách đen tag"; có thể xóa khỏi đó, nhưng tag dạng này sẽ bị chặn lại khi gặp.
 load("config.js");
 
-var BUILTIN = [];
-
-var TABLE = "custom_tags";
-
-// Khóa so sánh để bỏ trùng: bỏ khoảng trắng thừa, không phân biệt hoa/thường (chữ Latin)
-function normKey(t) {
-    return String(t).replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "").toLowerCase();
-}
-
-// Tách chuỗi dán vào thành danh sách tag (phẩy, phẩy Trung Quốc, 、, chấm phẩy, |, tab, xuống dòng)
 function parseTags(text) {
     var out = [];
     String(text || "").split(/[\n\r,，、;；|\t]+/).forEach(function (s) {
@@ -27,21 +16,6 @@ function parseTags(text) {
         if (t && t.length <= 60) out.push(t);
     });
     return out;
-}
-
-// Tag trong database. Trả null nếu database không dùng được (ví dụ lỗi cầu nối trên iOS).
-function dbTags() {
-    try {
-        var rows = localDatabase.list("", TABLE);
-        if (rows === null || rows === undefined) return null;
-        var out = [];
-        for (var i = 0; i < rows.length; i++) {
-            if (rows[i] && rows[i].key) out.push(String(rows[i].key));
-        }
-        return out;
-    } catch (error) {
-        return null;
-    }
 }
 
 function readStore(key) {
@@ -56,24 +30,44 @@ function writeStore(key, value) {
     try { localStorage.setItem(key, value); } catch (error) {}
 }
 
-// Nhập hàng loạt khi nội dung ô "Thêm hàng loạt tag" thay đổi. Trả về báo cáo lần nhập gần nhất (hoặc null).
+// Tag tự thêm/nhập có tên đã bị chặn → bỏ qua; tag dạng dấu câu/nhiều từ → chặn luôn.
+// Nhập hàng loạt khi ô bulk_tags đổi.
+// - Tag mới: thêm + count 1
+// - Tag đã có: cộng thêm 1 lần xuất hiện
+// - Tag trong blacklist (hoặc tự chặn): bỏ qua
 function importBulk(existingKeys) {
     var text = "";
     try { text = String(bulk_tags); } catch (error) { text = ""; }
     if (text === "undefined" || !text.replace(/\s+/g, "")) return readReport();
     if (text === readStore("bulk_last")) return readReport();
 
-    var added = [], dups = [], seen = {};
+    var added = [], bumped = [], dups = [], blocked = [], seen = {};
     parseTags(text).forEach(function (t) {
         var k = normKey(t);
-        if (existingKeys[k] || seen[k]) { dups.push(t); return; }
+        if (!k) return;
+        if (seen[k]) { dups.push(t); return; }
         seen[k] = 1;
+
+        if (isBlacklisted(t) || autoBlockJunk(t)) { blocked.push(t); return; }
+
+        if (existingKeys[k]) {
+            incTagCount(t, 1);
+            bumped.push(t);
+            return;
+        }
+
         var ok = false;
-        try { ok = localDatabase.upsert("", TABLE, t, "1"); } catch (error) { ok = false; }
-        if (ok) { added.push(t); existingKeys[k] = 1; } else { dups.push(t + " (không lưu được)"); }
+        try { ok = localDatabase.upsert("", TAG_TABLE, t, "1"); } catch (error) { ok = false; }
+        if (ok) {
+            added.push(t);
+            existingKeys[k] = 1;
+            incTagCount(t, 1);
+        } else {
+            dups.push(t + " (không lưu được)");
+        }
     });
 
-    var report = { added: added.length, dups: dups };
+    var report = { added: added.length, bumped: bumped.length, dups: dups, blocked: blocked };
     writeStore("bulk_last", text);
     writeStore("bulk_report", JSON.stringify(report));
     return report;
@@ -85,40 +79,80 @@ function readReport() {
     try { return JSON.parse(raw); } catch (error) { return null; }
 }
 
-function execute() {
-    var builtinKeys = {};
-    BUILTIN.forEach(function (t) { builtinKeys[normKey(t)] = 1; });
+// Tag có trong "Tag của bạn" nhưng chưa có count → tính 1 (thêm thủ công qua UI cài đặt)
+function ensureManualCounts(currentTags) {
+    (currentTags || []).forEach(function (t) {
+        if (!t || isBlacklisted(t)) return;
+        if (getTagCount(t) < 1) {
+            var m = getFreqMap();
+            var k = normKey(t);
+            m[k] = { name: t, count: 1 };
+            setFreqMap(m);
+        }
+    });
+}
 
-    // Tag của bạn đang có trong database
-    var custom = dbTags();
+function execute() {
+    // Thứ tự quan trọng: chặn/ghi nhận việc xóa TRƯỚC khi nhập, để tag vừa xóa không bị thêm lại
+    seedDefaultBlacklist();
+    reconcileTags();
+
+    var custom = tagDbList(TAG_TABLE);
     var existing = {};
-    for (var k in builtinKeys) existing[k] = 1;
     (custom || []).forEach(function (t) { existing[normKey(t)] = 1; });
 
     var report = importBulk(existing);
-    if (report) custom = dbTags() || custom;
+    if (report) custom = tagDbList(TAG_TABLE) || custom;
 
-    // Database không dùng được: vẫn hiển thị các tag trong ô nhập hàng loạt (không lưu lâu dài)
     if (custom === null) {
         try { custom = parseTags(String(bulk_tags)); } catch (error) { custom = []; }
     }
 
-    var list = [], seen = {};
-    function add(t) {
-        var key = normKey(t);
-        if (!key || seen[key]) return;
-        seen[key] = 1;
-        list.push({ title: t, input: t, script: "homer18.js" });
-    }
-    custom.forEach(add);
-    BUILTIN.forEach(add);
+    // Tag dạng dấu câu / nhiều từ còn sót từ trước → chặn tự động
+    custom = (custom || []).filter(function (t) { return !autoBlockJunk(t); });
+    ensureManualCounts(custom);
 
-    // Dòng tóm tắt lần nhập gần nhất; bấm vào để xem danh sách tag bị bỏ vì trùng
-    if (report && (report.added > 0 || report.dups.length > 0)) {
-        var detail = "Lần nhập gần nhất: thêm mới " + report.added + " tag, bỏ " + report.dups.length + " tag trùng." +
-            (report.dups.length ? "\nTag trùng: " + report.dups.slice(0, 40).join(", ") + (report.dups.length > 40 ? " ..." : "") : "");
+    var byKey = {};
+    custom.forEach(function (t) {
+        var key = normKey(t);
+        if (key) byKey[key] = t;
+    });
+
+    var freq = getFreqMap();
+    for (var fk in freq) {
+        if (!byKey[fk] && freq[fk] && freq[fk].name && !isBlacklisted(freq[fk].name)) {
+            byKey[fk] = freq[fk].name;
+        }
+    }
+
+    var list = [];
+    for (var key in byKey) {
+        if (isBlacklisted(byKey[key])) continue;
+        list.push({
+            title: byKey[key],
+            input: byKey[key],
+            script: "homer18.js",
+            _count: getTagCount(byKey[key])
+        });
+    }
+
+    list.sort(function (a, b) {
+        if (b._count !== a._count) return b._count - a._count;
+        return String(a.title).localeCompare(String(b.title));
+    });
+    list.forEach(function (it) { delete it._count; });
+
+    if (report && (report.added > 0 || report.bumped > 0 ||
+            (report.dups && report.dups.length) || (report.blocked && report.blocked.length))) {
+        var detail = "Lần nhập gần nhất: +" + report.added + " mới, +" + (report.bumped || 0) + " tăng count" +
+            ", bỏ " + (report.dups ? report.dups.length : 0) + " trùng lặp trong lần dán" +
+            (report.blocked && report.blocked.length ? ", " + report.blocked.length + " trong danh sách đen" : "") + "." +
+            (report.dups && report.dups.length ? "\nTrùng trong lần dán: " + report.dups.slice(0, 40).join(", ") : "") +
+            (report.blocked && report.blocked.length ? "\nDanh sách đen: " + report.blocked.slice(0, 40).join(", ") : "");
         list.unshift({
-            title: "ℹ Nhập gần nhất: +" + report.added + " mới, " + report.dups.length + " trùng",
+            title: "ℹ Nhập gần nhất: +" + report.added + " mới" +
+                (report.bumped ? ", +" + report.bumped + " count" : "") +
+                (report.blocked && report.blocked.length ? ", " + report.blocked.length + " đen" : ""),
             input: detail,
             script: "info.js"
         });

@@ -57,8 +57,6 @@ function execute(url) {
             description: (p.comment || "").replace(/<br\s*\/?>/gi, "\n"),
             detail: authorLine(p.name, uFollowed) + "<br>Số truyện: " + uids.length,
             ongoing: true,
-            // Danh sách truyện của tác giả (ảnh bìa, gộp theo series) hiện ngay trên trang này;
-            // chip "Tác giả" mở cùng danh sách đó ở dạng kéo xuống tải thêm.
             genres: authorChip(u[1], p.name, uFollowed),
             suggests: [{ title: "Truyện của tác giả", input: u[1], script: "author.js" }]
         });
@@ -68,6 +66,8 @@ function execute(url) {
     if (s) {
         var b = api("/ajax/novel/series/" + s[1] + "?lang=zh");
         if (!b) return Response.error("Không tải được thông tin series");
+        // Thu thập tag series vào Thể loại (mỗi series 1 lần)
+        collectNovelTags(b.tags, "s" + s[1]);
         var urls = (b.cover && b.cover.urls) || {};
         var imgLine = seriesImageLine(s[1]);
         var sFollowed = userFollowed(b.userId);
@@ -80,7 +80,6 @@ function execute(url) {
             detail: authorLine(b.userName, sFollowed) + "<br>Số chương: " + (b.publishedContentCount || b.total || "?") + imgLine,
             ongoing: !b.isConcluded,
             genres: authorChip(b.userId, b.userName, sFollowed).concat(tagList(b.tags)),
-            // Bình luận và truyện liên quan lấy theo chương đầu của series
             suggests: relatedSource(b.firstNovelId, "Truyện liên quan"),
             comments: commentSource(b.firstNovelId, "Bình luận (chương đầu)")
         });
@@ -90,6 +89,8 @@ function execute(url) {
     if (!m) return Response.error("URL không hợp lệ");
     var n = api("/ajax/novel/" + m[1] + "?lang=zh");
     if (!n) return Response.error("Không tải được thông tin truyện");
+    // Thu thập tag truyện đơn vào Thể loại (mỗi truyện 1 lần)
+    collectNovelTags(n.tags, "n" + m[1]);
     var nFollowed = userFollowed(n.userId);
     return Response.success({
         name: n.title,
