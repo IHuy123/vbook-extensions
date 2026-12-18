@@ -1,0 +1,32 @@
+{
+  "config": {
+    "DOMAIN": {
+      "default": "https://51cg1.com",
+      "mode": "select",
+      "title": "Domain",
+      "values": [
+        "https://51cg1.com",
+        "https://cg51.com",
+        "https://chigua.com"
+      ]
+    }
+  },
+  "metadata": {
+    "author": "",
+    "description": "Đọc bài và xem video trên 51吃瓜网 (51cg1.com) dạng news: ảnh bìa và ảnh trong bài được giải mã AES như trang gốc, nội dung cắt gọn đúng thân bài, video đúng vị trí với ảnh chờ, có mục bình luận.",
+    "encrypt": false,
+    "locale": "zh_CN",
+    "name": "51吃瓜网",
+    "nsfw": true,
+    "source": "https://51cg1.com",
+    "type": "news",
+    "version": 1,
+    "regexp": "(https?://)?(www\\.)?(51cg1\\.com|cg51\\.com|chigua\\.com)/archives/\\d+.*"
+  },
+  "script": {
+    "article": "article.js",
+    "genre": "genre.js",
+    "home": "home.js",
+    "search": "search.js"
+  }
+}

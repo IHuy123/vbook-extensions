@@ -50,6 +50,18 @@
       "description": "Đọc truyện chữ tiếng Trung phồn thể trên Sto9.com ",
       "type": "novel",
       "locale": "zh_CN"
+    },
+    {
+      "name": "51吃瓜网",
+      "author": "",
+      "path": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/51cg1/plugin.zip",
+      "icon": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/51cg1/icon.png",
+      "version": 1,
+      "source": "https://51cg1.com",
+      "description": "Đọc bài và xem video trên 51吃瓜网, có bình luận",
+      "type": "news",
+      "locale": "zh_CN",
+      "tag": "nsfw"
     }
   ]
 }
