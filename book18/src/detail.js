@@ -8,9 +8,10 @@ function execute(url) {
     // Book pages have an info block (div.item); short-story pages (/<id>) do not.
     let hasInfo = !doc.select("div.item").isEmpty();
     let img = doc.select("div.item img").first();
-    let cover = img ? img.attr("src") : "";
+    let cover = img ? String(img.attr("src") || img.attr("data-src") || "").trim() : "";
     if (cover.indexOf("//") === 0) cover = "https:" + cover;
     else if (cover.indexOf("/") === 0) cover = BASE_URL + cover;
+    else if (cover && !/^https?:\/\//i.test(cover)) cover = BASE_URL + "/" + cover;
 
     let author = "", detail = "", description = "";
     if (hasInfo) {

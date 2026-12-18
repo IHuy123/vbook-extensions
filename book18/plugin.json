@@ -2,14 +2,13 @@
   "metadata": {
     "name": "book18",
     "author": "IHuy",
-    "version": 2,
+    "version": 3,
     "source": "https://www.book18.org",
     "regexp": "(https?://)?(www\\.)?book18\\.org/((book|article)/.+|\\d+)",
-    "description": "V2: Từ khóa, gộp truyện trùng, mục lục đủ các phần, tab sắp xếp ở trang chủ",
+    "description": "V3: Tiêu đề gọn kèm tác giả/số phần, chuẩn hoá domain, cache từ khóa, gộp truyện trùng, mục lục đủ các phần",
     "locale": "zh_CN",
     "type": "novel",
-    "nsfw": true,
-    "encrypt": true
+    "nsfw": true
   },
   "script": {
     "home": "home.js",

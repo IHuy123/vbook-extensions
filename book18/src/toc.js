@@ -1,8 +1,5 @@
 load('config.js');
 
-function absUrl(href) {
-    return href.indexOf("http") === 0 ? href : BASE_URL + href;
-}
 
 function parseChapterList(doc) {
     let list = [];

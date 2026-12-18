@@ -31,21 +31,59 @@ function execute() {
 		{ title: "亂倫文章", input: "/category/19", script: "cate.js" }
     ];
 
-    // Keywords: appended after the categories, prefixed with "# ".
-    let response = fetch(BASE_URL + "/node/keywords");
-    if (response.ok) {
-        let seen = {};
-        response.html().select('a[href*="/node/index?q="]').forEach(function (a) {
-            let title = a.text().trim();
-            let href = a.attr("href");
-            if (!title || !href || seen[href]) return;
-            seen[href] = true;
-            genres.push({
-                title: title,
-                input: href.replace(/^https?:\/\/[^\/]+/, ""),
-                script: "keyword.js"
-            });
-        });
-    }
+    // Keywords: appended after the categories. The list changes slowly, so it
+    // is cached for 7 days; a stale cache is still used if the fetch fails.
+    let keywords = loadKeywords();
+    keywords.forEach(function (k) {
+        genres.push({ title: k.title, input: k.input, script: "keyword.js" });
+    });
     return Response.success(genres);
+}
+
+function loadKeywords() {
+    let cacheKey = "genre_keywords_v1";
+    let ttl = 7 * 24 * 60 * 60 * 1000;
+    let cached = null;
+    try {
+        let raw = cacheStorage.getItem(cacheKey);
+        if (raw) cached = JSON.parse(raw);
+    } catch (e) {
+        cached = null;
+    }
+    if (cached && cached.items && cached.items.length > 0 &&
+        new Date().getTime() - cached.t < ttl) {
+        return cached.items;
+    }
+
+    let items = [];
+    try {
+        let response = fetch(BASE_URL + "/node/keywords");
+        if (response.ok) {
+            let seen = {};
+            response.html().select('a[href*="/node/index?q="]').forEach(function (a) {
+                let title = a.text().trim();
+                let href = a.attr("href");
+                if (!title || !href || seen[href]) return;
+                seen[href] = true;
+                let input = href.replace(/^https?:\/\/[^\/]+/i, "");
+                if (input.indexOf("/") !== 0) input = "/" + input;
+                items.push({ title: title, input: input });
+            });
+        }
+    } catch (e) {
+        items = [];
+    }
+
+    if (items.length > 0) {
+        try {
+            cacheStorage.setItem(cacheKey, JSON.stringify({
+                t: new Date().getTime(),
+                items: items
+            }));
+        } catch (e) {
+        }
+        return items;
+    }
+    // Fetch failed or came back empty: fall back to the stale cache if any.
+    return cached && cached.items ? cached.items : [];
 }
