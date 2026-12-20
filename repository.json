@@ -74,6 +74,18 @@
       "type": "video",
       "locale": "zh_CN",
       "tag": "nsfw"
+    },
+    {
+      "name": "H图书馆",
+      "author": "IHuy",
+      "path": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/hlib/plugin.zip",
+      "icon": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/hlib/icon.png",
+      "version": 1,
+      "source": "https://hlib.cc",
+      "description": "Đọc truyện trên H图书馆 (hlib.cc): xếp hạng, theo dõi tác giả, tìm theo tag",
+      "type": "novel",
+      "locale": "zh_CN",
+      "tag": "nsfw"
     }
   ]
 }

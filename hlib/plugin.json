@@ -1,0 +1,37 @@
+{
+  "config": {
+    "DOMAIN": {
+      "default": "https://hlib.cc",
+      "format": "text",
+      "mode": "input",
+      "title": "Domain"
+    },
+    "delay": 1000,
+    "thread_num": 1,
+    "COOKIE": {
+      "title": "Cookie đăng nhập hlib.cc (chỉ dán khi không đăng nhập được trong trình duyệt vBook)",
+      "default": "",
+      "mode": "input",
+      "format": "text"
+    }
+  },
+  "metadata": {
+    "author": "IHuy",
+    "description": "Đọc truyện trên H图书馆 (hlib.cc). Tìm kiếm theo tag; mục lục series có thể cần đăng nhập trong trình duyệt vBook.",
+    "locale": "zh_CN",
+    "name": "H图书馆",
+    "nsfw": true,
+    "regexp": "(https?://)?(www\\.)?hlib\\.cc/(n|s)/[A-Za-z0-9\\-_]+.*",
+    "source": "https://hlib.cc",
+    "type": "novel",
+    "version": 1
+  },
+  "script": {
+    "chap": "chap.js",
+    "detail": "detail.js",
+    "genre": "genre.js",
+    "home": "home.js",
+    "search": "search.js",
+    "toc": "toc.js"
+  }
+}
