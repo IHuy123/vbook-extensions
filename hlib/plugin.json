@@ -24,7 +24,7 @@
     "regexp": "(https?://)?(www\\.)?hlib\\.cc/(n|s)/[A-Za-z0-9\\-_]+.*",
     "source": "https://hlib.cc",
     "type": "novel",
-    "version": 1
+    "version": 2
   },
   "script": {
     "chap": "chap.js",
