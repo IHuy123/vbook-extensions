@@ -51,10 +51,10 @@ function blockedReason(text) {
 
 function blockedMessage(reason) {
     if (reason === "login") {
-        return "Trang này cần đăng nhập. Hãy mở hlib.cc trong trình duyệt của vBook, đăng nhập rồi thử lại.";
+        return "Trang này cần đăng nhập. Hãy mở hlib.cc trong trình duyệt của vBook, tắt chế độ máy tính (Desktop Mode), đăng nhập rồi thử lại.";
     }
     if (reason === "cf") {
-        return "Bị Cloudflare chặn. Hãy mở hlib.cc trong trình duyệt của vBook, hoàn thành kiểm tra/đăng nhập rồi thử lại.";
+        return "Bị Cloudflare chặn. Hãy mở hlib.cc trong trình duyệt của vBook, tắt chế độ máy tính (Desktop Mode) để vượt qua Cloudflare, hoàn thành kiểm tra/đăng nhập rồi thử lại.";
     }
     return "Không tải được trang hlib.cc.";
 }

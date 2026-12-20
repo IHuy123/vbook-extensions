@@ -47,7 +47,7 @@ function toggleFollow(authorId) {
         let before = buttonLabel(browser);
         if (!before) {
             return {
-                error: "Không thấy nút theo dõi. Hãy mở hlib.cc trong trình duyệt của vBook, đăng nhập rồi thử lại."
+                error: "Không thấy nút theo dõi. Hãy mở hlib.cc trong trình duyệt của vBook, tắt chế độ máy tính (Desktop Mode), đăng nhập rồi thử lại."
             };
         }
         let clicked = "";
@@ -60,7 +60,7 @@ function toggleFollow(authorId) {
         let after = buttonLabel(browser);
         if (after === before) {
             return {
-                error: "Đã bấm nhưng trạng thái không đổi. Có thể phiên đăng nhập đã hết hạn, hãy đăng nhập lại trong trình duyệt của vBook."
+                error: "Đã bấm nhưng trạng thái không đổi. Có thể phiên đăng nhập đã hết hạn, hãy đăng nhập lại trong trình duyệt của vBook (tắt chế độ máy tính - Desktop Mode)."
             };
         }
         return { following: after === "取消关注" };

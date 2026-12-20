@@ -82,7 +82,7 @@
       "icon": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/hlib/icon.png",
       "version": 2,
       "source": "https://hlib.cc",
-      "description": "Đọc truyện trên H图书馆 (hlib.cc): xếp hạng, theo dõi tác giả, tìm theo tag",
+      "description": "Đọc truyện trên H图书馆 (hlib.cc): xếp hạng, theo dõi tác giả, tìm theo tag. Bị Cloudflare chặn thì mở hlib.cc trong trình duyệt vBook và tắt chế độ máy tính (Desktop Mode).",
       "type": "novel",
       "locale": "zh_CN",
       "tag": "nsfw"
