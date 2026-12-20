@@ -62,6 +62,18 @@
       "type": "news",
       "locale": "zh_CN",
       "tag": "nsfw"
+    },
+    {
+      "name": "51吃瓜网 Video",
+      "author": "",
+      "path": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/51cg1-video/plugin.zip",
+      "icon": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/51cg1-video/icon.png",
+      "version": 1,
+      "source": "https://51cg1.com",
+      "description": "Xem video trên 51吃瓜网 bằng trình phát đầy đủ, có bình luận",
+      "type": "video",
+      "locale": "zh_CN",
+      "tag": "nsfw"
     }
   ]
 }

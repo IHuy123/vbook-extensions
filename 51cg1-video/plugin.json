@@ -1,0 +1,35 @@
+{
+  "config": {
+    "DOMAIN": {
+      "default": "https://51cg1.com",
+      "mode": "select",
+      "title": "Domain",
+      "values": [
+        "https://51cg1.com",
+        "https://cg51.com",
+        "https://chigua.com"
+      ]
+    }
+  },
+  "metadata": {
+    "author": "",
+    "description": "Xem video trên 51吃瓜网 (51cg1.com) bằng trình phát đầy đủ của vBook: tua mượt, tốc độ phát, nhớ vị trí, ảnh bìa giải mã AES như trang gốc, có bình luận.",
+    "encrypt": false,
+    "locale": "zh_CN",
+    "name": "51吃瓜网 Video",
+    "nsfw": true,
+    "source": "https://51cg1.com",
+    "type": "video",
+    "version": 1,
+    "regexp": "(https?://)?(www\\.)?(51cg1\\.com|cg51\\.com|chigua\\.com)/archives/\\d+.*"
+  },
+  "script": {
+    "home": "home.js",
+    "genre": "genre.js",
+    "search": "search.js",
+    "detail": "detail.js",
+    "toc": "toc.js",
+    "chap": "chap.js",
+    "track": "track.js"
+  }
+}
