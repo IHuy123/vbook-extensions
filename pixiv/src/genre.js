@@ -158,5 +158,6 @@ function execute() {
         });
     }
 
+    flushTagStores();
     return Response.success(list);
 }

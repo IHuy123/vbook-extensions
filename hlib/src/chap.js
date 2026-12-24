@@ -2,8 +2,9 @@ load('config.js');
 
 function pageParagraphs(doc) {
     let out = [];
-    if (doc.select("pre#content").size() === 0) return out;
-    let pre = doc.select("pre#content").first();
+    let pres = doc.select("pre#content");
+    if (pres.size() === 0) return out;
+    let pre = pres.first();
     pre.select("p").forEach(function (p) {
         let cls = String(p.attr("class") || "");
         if (cls.indexOf("pline") >= 0) return;

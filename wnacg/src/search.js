@@ -49,7 +49,7 @@ function execute(query, page) {
     let doc = response.html();
 
     let items = parseListItems(doc);
-    let nextPage = hasNextPage(doc, page) ? (pageNum + 1).toString() : "";
+    let nextPage = (items.length > 0 && hasNextPage(doc, page)) ? (pageNum + 1).toString() : "";
 
     return Response.success(items, nextPage);
 }

@@ -18,16 +18,15 @@ function imageLine(count, prefix) {
 // Series: quét IMG_SCAN_MAX chương ĐẦU để đếm ảnh.
 function seriesImageLine(seriesId) {
     if (IMG_SCAN_MAX <= 0) return "";
-    var t = api("/ajax/novel/series/" + seriesId + "/content_titles");
     var ids = [];
-    (t && t.length ? t : []).forEach(function (c) {
+    seriesContentTitles(seriesId).forEach(function (c) {
         if (c && c.id && c.available !== false) ids.push(c.id);
     });
     var scan = Math.min(ids.length, IMG_SCAN_MAX), total = 0;
     var picked = ids.slice(0, scan);
     for (var i = 0; i < picked.length; i++) {
-        var n = api("/ajax/novel/" + picked[i] + "?lang=zh");
-        if (n) total += countImages(n.content);
+        var count = novelImageCount(picked[i]);
+        if (count !== null) total += count;
     }
     console.log("quét ảnh series " + seriesId + ": " + scan + "/" + ids.length + " chương, " + total + " ảnh");
     return imageLine(total, ids.length > scan ? "前" + scan + "章" : "");
@@ -57,7 +56,7 @@ function execute(url) {
             description: (p.comment || "").replace(/<br\s*\/?>/gi, "\n"),
             detail: authorLine(p.name, uFollowed) + "<br>Số truyện: " + uids.length,
             ongoing: true,
-            genres: authorChip(u[1], p.name, uFollowed),
+            genres: followChip(u[1], uFollowed).concat(authorChip(u[1], p.name, uFollowed)),
             suggests: [{ title: "Truyện của tác giả", input: u[1], script: "author.js" }]
         });
     }
@@ -79,7 +78,7 @@ function execute(url) {
             description: (b.caption || "").replace(/<br\s*\/?>/gi, "\n"),
             detail: authorLine(b.userName, sFollowed) + "<br>Số chương: " + (b.publishedContentCount || b.total || "?") + imgLine,
             ongoing: !b.isConcluded,
-            genres: authorChip(b.userId, b.userName, sFollowed).concat(tagList(b.tags)),
+            genres: followChip(b.userId, sFollowed).concat(authorChip(b.userId, b.userName, sFollowed)).concat(tagList(b.tags)),
             suggests: relatedSource(b.firstNovelId, "Truyện liên quan"),
             comments: commentSource(b.firstNovelId, "Bình luận (chương đầu)")
         });
@@ -100,7 +99,7 @@ function execute(url) {
         description: (n.description || "").replace(/<br\s*\/?>/gi, "\n"),
         detail: authorLine(n.userName, nFollowed) + "<br>Số chữ: " + (n.textCount || "?") + imageLine(countImages(n.content), ""),
         ongoing: false,
-        genres: authorChip(n.userId, n.userName, nFollowed).concat(tagList(n.tags)),
+        genres: followChip(n.userId, nFollowed).concat(authorChip(n.userId, n.userName, nFollowed)).concat(tagList(n.tags)),
         suggests: relatedSource(m[1], "Truyện liên quan"),
         comments: commentSource(m[1], "Bình luận")
     });

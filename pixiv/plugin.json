@@ -46,6 +46,10 @@
       "title": "Tag của bạn (thêm / sửa / xóa từng tag)",
       "mode": "database"
     },
+    "tag_blacklist": {
+      "title": "Danh sách đen tag (xóa khỏi đây để cho phép thêm lại)",
+      "mode": "database"
+    },
     "bulk_tags": {
       "title": "Thêm hàng loạt tag (dán nhiều tag, cách nhau bằng dấu phẩy hoặc xuống dòng)",
       "default": "",

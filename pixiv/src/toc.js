@@ -40,9 +40,7 @@ function execute(url) {
     var list = [];
 
     // Cách 1: lấy toàn bộ tên chương trong một lần gọi
-    var t = api("/ajax/novel/series/" + s[1] + "/content_titles");
-    var arr = t && t.length ? t : [];
-    console.log("content_titles: " + arr.length + " | mẫu: " + JSON.stringify(arr[0]));
+    var arr = seriesContentTitles(s[1]);
     arr.forEach(function (c) {
         if (c.available === false) return;
         list.push(makeItem(c.id, c.title, list.length + 1));
@@ -54,11 +52,7 @@ function execute(url) {
     while (guard++ < 100) {
         var b = api("/ajax/novel/series_content/" + s[1] + "?limit=30&last_order=" + last + "&order_by=asc&lang=zh");
         var items = b && b.page && b.page.seriesContents ? b.page.seriesContents : [];
-        if (!items.length) {
-            if (!list.length) console.log("series_content rỗng: " + JSON.stringify(b));
-            break;
-        }
-        console.log("series_content mẫu: " + JSON.stringify(items[0]));
+        if (!items.length) break;
         items.forEach(function (c) {
             if (c.available === false) return;
             list.push(makeItem(c.id, c.title || c.name, list.length + 1));

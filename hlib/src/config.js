@@ -90,13 +90,22 @@ function fetchPage(url) {
         if (COOKIE) headers["Cookie"] = String(COOKIE);
     } catch (error) {
     }
-    let response = fetch(url, {
-        timeout: 20000,
-        headers: headers
-    });
-    let text = String(response.text() || "");
-    let reason = blockedReason(text);
-    if (response.ok && !reason) return { doc: Html.parse(text), text: text };
+    let response = null;
+    let text = "";
+    let reason = "";
+    try {
+        response = fetch(url, {
+            timeout: 20000,
+            headers: headers
+        });
+        text = String(response.text() || "");
+        reason = blockedReason(text);
+        if (response.ok && !reason) return { doc: Html.parse(text), text: text };
+    } catch (error) {
+        // Network-level failure: fall through to the headless browser
+        // instead of crashing the script.
+        response = null;
+    }
 
     let viaBrowser = fetchViaBrowser(url);
     if (viaBrowser) {
@@ -105,7 +114,8 @@ function fetchPage(url) {
         return { error: blockedMessage(browserReason), reason: browserReason, text: viaBrowser.text };
     }
     if (reason) return { error: blockedMessage(reason), reason: reason, text: text };
-    return { error: "HTTP " + response.status + " khi tải hlib.cc" };
+    if (response) return { error: "HTTP " + response.status + " khi tải hlib.cc" };
+    return { error: "Không tải được trang hlib.cc." };
 }
 
 function authorFrom(el) {
@@ -235,17 +245,52 @@ function hasNextPage(doc, page) {
     return found;
 }
 
+// Ranking lists change slowly and every load goes through the headless
+// browser, so cache them briefly: switching Home tabs back and forth
+// within a few minutes reuses the parsed list instead of refetching.
+// Only /rank and /rank/s are cached — never /follow (personal feed),
+// latest, tag, author or search lists.
+let RANK_CACHE_TTL = 5 * 60 * 1000;
+
+function rankCacheGet(url) {
+    try {
+        let raw = localStorage.getItem("hlib_rank_" + url);
+        if (!raw) return null;
+        let data = JSON.parse(String(raw));
+        if (data && data.items && data.items.length > 0 &&
+            Date.now() - data.t < RANK_CACHE_TTL) {
+            return data;
+        }
+    } catch (error) {
+    }
+    return null;
+}
+
+function rankCachePut(url, items, next) {
+    try {
+        localStorage.setItem("hlib_rank_" + url,
+            JSON.stringify({ t: Date.now(), items: items, next: next }));
+    } catch (error) {
+    }
+}
+
 function listResponse(path, page) {
     page = parseInt(page, 10) || 1;
     if (page < 1) page = 1;
     let url = normalizeUrl(path);
     url += (url.indexOf("?") === -1 ? "?" : "&") + "p=" + page;
+    let cacheable = /\/rank(\/s)?(\?|$)/.test(url);
+    if (cacheable) {
+        let cached = rankCacheGet(url);
+        if (cached) return Response.success(cached.items, cached.next || "");
+    }
     let pageData = fetchPage(url);
     if (pageData.error) return Response.error(pageData.error);
     let seriesOnly = /\/rank\/s(\?|$)/.test(url) || /\/u\/s\//.test(url);
     let items = seriesOnly ? parseSeriesList(pageData.doc) : parseList(pageData.doc);
     if (items.length === 0 && !seriesOnly) items = parseSeriesList(pageData.doc);
     let next = items.length > 0 && hasNextPage(pageData.doc, page) ? String(page + 1) : "";
+    if (cacheable && items.length > 0) rankCachePut(url, items, next);
     return Response.success(items, next);
 }
 

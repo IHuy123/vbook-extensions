@@ -16,7 +16,7 @@ function execute(url) {
     }
 
     let cover = "";
-    let coverImg = doc.select(".uwthumb img, .asTBcell.uwthumb img, .ar_cover img, .cover img").first();
+    let coverImg = doc.select("#Cover img, .Introduct_Sub .pic img, .uwthumb img, .asTBcell.uwthumb img, .ar_cover img, .cover img").first();
     if (coverImg) {
         cover = coverImg.attr("src") || coverImg.attr("data-src") || "";
     }
@@ -38,7 +38,7 @@ function execute(url) {
 
     // Tag chips via genres (same as user v2 — app shows these and opens search)
     let genres = [];
-    doc.select(".addtags a.tagshow, .addtags a[href*='tag-']").forEach(function (a) {
+    doc.select(".dv-tags a.dv-tag, .addtags a.tagshow, .addtags a[href*='tag-']").forEach(function (a) {
         let title = a.text().trim();
         if (!title || title.indexOf("+TAG") !== -1) return;
         genres.push({
@@ -48,7 +48,13 @@ function execute(url) {
         });
     });
     if (category) {
-        genres.unshift({ title: category, input: "", script: "search.js" });
+        // Only add the category chip when the page links to the category
+        // list; an empty input would open an empty search.
+        let cateLink = doc.select(".uwconn a[href*='albums-index-cate-'], .asTBcell.uwconn a[href*='albums-index-cate-']").first();
+        let cateHref = cateLink ? (cateLink.attr("href") || "") : "";
+        if (cateHref) {
+            genres.unshift({ title: category, input: cateHref, script: "search.js" });
+        }
     }
 
     let description = pages ? pages : "";
@@ -61,7 +67,7 @@ function execute(url) {
     let aid = extractAid(url);
 
     let suggests = [];
-    if (doc.select(".ar_item, .ar_grid .ar_item").size() > 0) {
+    if (doc.select(".dv-rec-item, .ar_item, .ar_grid .ar_item").size() > 0) {
         suggests.push({
             title: "相似標籤推薦",
             input: url,

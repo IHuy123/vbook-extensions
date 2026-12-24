@@ -76,11 +76,28 @@ let url = base + (base.indexOf("?") === -1? "?": "&") + "page=" + page;
 return perPage? url + "&per-page=" + perPage: url;
 }
 
-// Fetch one list page; if the site answers 400, retry without per-page.
+// fetch with a bounded timeout (runtime default is 120s).
+let FETCH_TIMEOUT = 30000;
+function fetchPage(url) {
+return fetch(url, { timeout: FETCH_TIMEOUT });
+}
+
+// Fetch one list page; if the site answers 400, retry without per-page and
+// remember the rejection so later pages skip the doomed request.
 function fetchList(input, page, perPage) {
-let r = fetch(listUrl(input, page, perPage));
+if (perPage) {
+try {
+if (cacheStorage.getItem("perpage_rejected:" + perPage)) perPage = 0;
+} catch (e) {
+}
+}
+let r = fetchPage(listUrl(input, page, perPage));
 if (r.ok || r.status!== 400 ||!perPage) return r;
-return fetch(listUrl(input, page, 0));
+try {
+cacheStorage.setItem("perpage_rejected:" + perPage, "1");
+} catch (e) {
+}
+return fetchPage(listUrl(input, page, 0));
 }
 
 // Split a title like "催眠神瞳(286-290)作者：世間" into a series key, volume

@@ -14,12 +14,24 @@ function headers() {
 }
 
 function api(path) {
-    var r = fetch(BASE_URL + path, { headers: headers() });
-    if (!r.ok) {
-        console.log("HTTP " + r.status + " " + path);
+    var r;
+    try {
+        r = fetch(BASE_URL + path, { headers: headers(), timeout: 20000 });
+    } catch (e) {
+        console.log("API lỗi mạng " + path + ": " + e);
         return null;
     }
-    var j = r.json();
+    if (!r || !r.ok) {
+        console.log("HTTP " + (r ? r.status : "?") + " " + path);
+        return null;
+    }
+    var j;
+    try {
+        j = r.json();
+    } catch (e2) {
+        console.log("API không phải JSON " + path);
+        return null;
+    }
     if (!j || j.error) {
         console.log("API lỗi " + path + ": " + (j ? j.message : "rỗng"));
         return null;
@@ -115,6 +127,46 @@ function countImages(text) {
     return a.length + b.length;
 }
 
+// Cache ngắn hạn dùng chung detail/toc (cùng mẫu cacheStorage 10 phút như userFollowed):
+// mở chi tiết series rồi mở mục lục không gọi lại content_titles, quét ảnh không tải lại chương.
+var SERIES_CACHE_TTL = 600000;
+
+function seriesCacheGet(key) {
+    try {
+        var cached = JSON.parse(cacheStorage.getItem(key) || "null");
+        if (cached && (new Date().getTime() - cached.t) < SERIES_CACHE_TTL) return cached.v;
+    } catch (e) {
+    }
+    return null;
+}
+
+function seriesCacheSet(key, value) {
+    try { cacheStorage.setItem(key, JSON.stringify({ v: value, t: new Date().getTime() })); } catch (e) {}
+}
+
+// Danh sách tên chương của series; [] nếu không tải được (kết quả rỗng/lỗi không cache)
+function seriesContentTitles(seriesId) {
+    var key = "ct_" + seriesId;
+    var cached = seriesCacheGet(key);
+    if (cached && cached.length) return cached;
+    var t = api("/ajax/novel/series/" + seriesId + "/content_titles");
+    var arr = t && t.length ? t : [];
+    if (arr.length) seriesCacheSet(key, arr);
+    return arr;
+}
+
+// Số ảnh trong một chương; null nếu không tải được chương (không cache lỗi)
+function novelImageCount(novelId) {
+    var key = "imgc_" + novelId;
+    var cached = seriesCacheGet(key);
+    if (cached !== null && cached !== undefined) return cached;
+    var n = api("/ajax/novel/" + novelId + "?lang=zh");
+    if (!n) return null;
+    var count = countImages(n.content);
+    seriesCacheSet(key, count);
+    return count;
+}
+
 // ===== Xem theo tác giả =====
 // Số truyện tối đa đưa vào mục lục khi mở trang tác giả bằng link users/ID (mỗi 50 truyện = 1 request).
 var TOC_USER_MAX = 200;
@@ -207,6 +259,64 @@ function authorChip(userId, name, followed) {
     }];
 }
 
+// ========== Hành động tài khoản: theo dõi tác giả ==========
+// Cần đăng nhập Pixiv trong vBook (cookie của tiện ích). POST cần x-csrf-token
+// lấy từ dữ liệu trang chủ. Chip bấm vào chạy action_chip.js, im lặng khi thành công.
+function csrfToken() {
+    try {
+        var page = fetch(BASE_URL + "/", { headers: headers(), timeout: 20000 });
+        var html = page && page.ok ? page.text() : "";
+        var m = html.match(/token\\":\\"([a-f0-9]{16,})/) || html.match(/"token"\s*:\s*"([a-f0-9]{16,})"/);
+        return m ? m[1] : "";
+    } catch (error) {
+        return "";
+    }
+}
+
+function apiPost(path, body, token) {
+    var h = headers();
+    h["Content-Type"] = "application/json";
+    h["x-csrf-token"] = token;
+    try {
+        var r = fetch(BASE_URL + path, { method: "POST", headers: h, body: JSON.stringify(body), timeout: 20000 });
+        if (!r) return null;
+        var j = null;
+        try { j = r.json(); } catch (e) {}
+        return { status: r.status, ok: r.ok && j && !j.error, body: j ? j.body : null };
+    } catch (error) {
+        return null;
+    }
+}
+
+function apiPostForm(path, body, token) {
+    var h = headers();
+    h["Content-Type"] = "application/x-www-form-urlencoded";
+    h["x-csrf-token"] = token;
+    try {
+        var r = fetch(BASE_URL + path, { method: "POST", headers: h, body: body, timeout: 20000 });
+        if (!r) return null;
+        var t = "";
+        try { t = r.text(); } catch (e) {}
+        return { status: r.status, ok: r.ok && t.indexOf('"isSucceed":true') >= 0, text: t };
+    } catch (error) {
+        return null;
+    }
+}
+
+function actionChip(title, action, id, state) {
+    return {
+        title: title,
+        input: JSON.stringify({ action: action, id: String(id), state: state, n: String(new Date().getTime()) + Math.random() }),
+        script: "action_chip.js"
+    };
+}
+
+function followChip(userId, followed) {
+    if (!userId) return [];
+    var on = followed === true;
+    return [actionChip(on ? "★ Đang theo dõi tác giả · chạm để bỏ" : "☆ Theo dõi tác giả", "follow", userId, on)];
+}
+
 // Dòng "Tác giả: tên" trong phần thông tin của trang chi tiết
 function authorLine(name, followed) {
     return "Tác giả: " + name + (followed === true ? " ★ Đã theo dõi" : "");
@@ -224,6 +334,15 @@ var TAG_BL_TABLE = "tag_blacklist";
 var TAG_FREQ_KEY = "tag_freq";
 var TAG_SEEN_KEY = "tag_seen_ids";
 var TAG_SNAP_KEY = "tag_snapshot";
+
+// Cache trong một lần chạy script: blacklist/freq/snapshot chỉ đọc một lần,
+// thay đổi gom lại và ghi một lần ở flushTagStores() (cuối collectNovelTags / genre).
+// Định dạng dữ liệu lưu trữ giữ nguyên như cũ.
+var _blSet = null;       // { normKey: 1 } — null = chưa nạp (hoặc nạp lỗi, thử lại lần sau)
+var _freqMap = null;     // object tag_freq đã parse
+var _freqDirty = false;
+var _snapCache = null;   // mảng snapshot đã parse
+var _snapDirty = false;
 
 function normKey(t) {
     return String(t || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "").toLowerCase();
@@ -261,21 +380,27 @@ function tagDbUpsert(table, key, value) {
 }
 
 function isBlacklisted(name) {
-    var rows = tagDbList(TAG_BL_TABLE);
-    if (!rows) return false;
-    var k = normKey(name);
-    for (var i = 0; i < rows.length; i++) {
-        if (normKey(rows[i]) === k) return true;
+    if (!_blSet) {
+        var rows = tagDbList(TAG_BL_TABLE);
+        if (!rows) return false;   // đọc lỗi: không cache, lần gọi sau thử lại như cũ
+        _blSet = {};
+        rows.forEach(function (t) { _blSet[normKey(t)] = 1; });
     }
-    return false;
+    return !!_blSet[normKey(name)];
 }
 
 // ----- Snapshot: danh sách tên tag đã biết (để nhận ra tag vừa bị xóa) -----
 function snapRead() {
-    var a = tagReadJson(TAG_SNAP_KEY, []);
-    return Array.isArray(a) ? a : [];
+    if (!_snapCache) {
+        var a = tagReadJson(TAG_SNAP_KEY, []);
+        _snapCache = Array.isArray(a) ? a : [];
+    }
+    return _snapCache;
 }
-function snapWrite(arr) { tagWriteJson(TAG_SNAP_KEY, arr); }
+function snapWrite(arr) {
+    _snapCache = arr;
+    _snapDirty = true;
+}
 function snapHas(arr, name) {
     var k = normKey(name);
     for (var i = 0; i < arr.length; i++) {
@@ -364,6 +489,7 @@ function tagBlockReason(name) {
 function blockTag(name, reason) {
     if (!name) return;
     tagDbUpsert(TAG_BL_TABLE, name, reason || "1");
+    if (_blSet) _blSet[normKey(name)] = 1;
     try { localDatabase.delete("", TAG_TABLE, name); } catch (e) {}
     removeTagFreq(name);
     snapRemove(name);
@@ -397,12 +523,28 @@ function extractTagNames(tags) {
 }
 
 function getFreqMap() {
-    var m = tagReadJson(TAG_FREQ_KEY, {});
-    return m && typeof m === "object" ? m : {};
+    if (!_freqMap) {
+        var m = tagReadJson(TAG_FREQ_KEY, {});
+        _freqMap = m && typeof m === "object" ? m : {};
+    }
+    return _freqMap;
 }
 
 function setFreqMap(m) {
-    tagWriteJson(TAG_FREQ_KEY, m || {});
+    _freqMap = m || {};
+    _freqDirty = true;
+}
+
+// Ghi một lần các thay đổi tag_freq / tag_snapshot đã gom trong lần chạy này
+function flushTagStores() {
+    if (_freqDirty) {
+        tagWriteJson(TAG_FREQ_KEY, _freqMap || {});
+        _freqDirty = false;
+    }
+    if (_snapDirty) {
+        tagWriteJson(TAG_SNAP_KEY, _snapCache || []);
+        _snapDirty = false;
+    }
 }
 
 function getTagCount(name) {
@@ -444,9 +586,9 @@ function removeTagFreq(name) {
 function collectNovelTags(tags, workKey) {
     seedDefaultBlacklist();
     reconcileTags();
-    if (!workKey) return;
+    if (!workKey) { flushTagStores(); return; }
     var seen = tagReadJson(TAG_SEEN_KEY, {});
-    if (seen[workKey]) return;
+    if (seen[workKey]) { flushTagStores(); return; }
     seen[workKey] = 1;
     tagWriteJson(TAG_SEEN_KEY, seen);
 
@@ -458,5 +600,6 @@ function collectNovelTags(tags, workKey) {
         incTagCount(name, 1);
         added++;
     });
+    flushTagStores();
     if (added > 0) console.log("tag auto: " + workKey + " +" + added + " tag");
 }

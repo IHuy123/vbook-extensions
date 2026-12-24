@@ -1,7 +1,7 @@
 let BASE_URL = "https://www.wnacg.com";
 try {
     if (DOMAIN) {
-        BASE_URL = DOMAIN;
+        BASE_URL = String(DOMAIN).trim().replace(/\/+$/, "");
     }
 } catch (error) {
 }
@@ -38,14 +38,23 @@ function extractAid(url) {
 
 function parseListItems(doc) {
     let items = [];
-    doc.select("li.gallary_item, .gallary_item").forEach(function (el) {
-        let a = el.select(".pic_box a").first() || el.select("a").first();
+    let seen = {};
+    doc.select("li.gallary_item, .gallary_item, #classify_container li, ul.col_2 li, .itemBox").forEach(function (el) {
+        // .first() returns an empty element (not null) when nothing matches,
+        // so fallbacks must check href/text emptiness, not truthiness.
+        let a = el.select(".pic_box a").first();
+        if (!a || !(a.attr("href") || "")) a = el.select("a").first();
         if (!a) return;
         let href = a.attr("href") || "";
         if (href.indexOf("photos-index") === -1 && href.indexOf("aid-") === -1) return;
+        if (seen[href]) return;
+        seen[href] = true;
         let img = el.select("img").first();
-        let titleEl = el.select(".title a").first() || el.select(".title").first() || a;
-        let infoEl = el.select(".info_col").first();
+        let titleEl = el.select(".txtA").first();
+        if (!titleEl || !titleEl.text().trim()) titleEl = el.select("a.title, .title a").first();
+        if (!titleEl || !titleEl.text().trim()) titleEl = el.select(".title").first();
+        if (!titleEl || !titleEl.text().trim()) titleEl = a;
+        let infoEl = el.select(".info_col, .info").first();
         let cover = "";
         if (img) {
             cover = img.attr("src") || img.attr("data-src") || "";

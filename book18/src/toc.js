@@ -30,8 +30,13 @@ function loadBook(bookUrl) {
     let seen = {};
     let next = bookUrl;
     for (let i = 1; i <= 30 && next; i++) {
-        let r = fetch(next);
-        if (!r.ok) break;
+        let r = fetchPage(next);
+        if (!r.ok) {
+            // A failed later page would silently truncate the TOC; flag it
+            // so execute() can surface an error instead of partial success.
+            if (all.length > 0) loadBook.failed = r.status;
+            break;
+        }
         let d = r.html();
         let added = 0;
         parseChapterList(d).forEach(function (c) {
@@ -49,7 +54,7 @@ function loadBook(bookUrl) {
 
 function execute(url) {
     url = normalizeUrl(url);
-    let response = fetch(url);
+    let response = fetchPage(url);
     if (!response.ok) return Response.error("HTTP " + response.status);
     let doc = response.html();
 
@@ -62,7 +67,9 @@ function execute(url) {
         if (/^(?:https?:\/\/[^\/]+)?\/chapters\//.test(href)) bookUrl = normalizeUrl(absUrl(href));
     });
     if (bookUrl && bookUrl !== url) {
+        loadBook.failed = 0;
         let all = loadBook(bookUrl);
+        if (loadBook.failed) return Response.error("Không tải đủ mục lục (HTTP " + loadBook.failed + "), thử lại sau");
         if (all.length > 0) return Response.success(all);
     }
 

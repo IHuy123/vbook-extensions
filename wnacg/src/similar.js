@@ -9,7 +9,7 @@ function execute(input) {
     let doc = response.html();
 
     let items = [];
-    doc.select(".ar_grid .ar_item, .ar_item").forEach(function (el) {
+    doc.select(".dv-rec-item, .ar_grid .ar_item, .ar_item").forEach(function (el) {
         let a = el;
         let href = a.attr("href") || "";
         if (!href || href.indexOf("aid-") === -1) {
@@ -23,7 +23,7 @@ function execute(input) {
 
         let title = a.attr("title") || "";
         if (!title) {
-            let te = el.select(".ar_title").first();
+            let te = el.select(".dv-rec-title, .ar_title").first();
             if (te) title = te.text().trim();
         }
         if (!title) title = a.text().trim();

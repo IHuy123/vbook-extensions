@@ -57,7 +57,7 @@ function loadKeywords() {
 
     let items = [];
     try {
-        let response = fetch(BASE_URL + "/node/keywords");
+        let response = fetchPage(BASE_URL + "/node/keywords");
         if (response.ok) {
             let seen = {};
             response.html().select('a[href*="/node/index?q="]').forEach(function (a) {

@@ -4,5 +4,5 @@ function execute(input, page) {
     let response = fetchList(input, page, 100);
     if (!response.ok) return Response.error("HTTP " + response.status);
     let items = parseBooks(response.html(), ".col-md-6 ul li");
-    return Response.success(items, String(parseInt(page) + 1));
+    return Response.success(items, items.length ? String(parseInt(page) + 1) : null);
 }
