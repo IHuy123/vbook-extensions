@@ -72,7 +72,7 @@ function parseListItems(doc) {
 
 function hasNextPage(doc, page) {
     let next = false;
-    doc.select(".paginator a").forEach(function (a) {
+    doc.select(".paginator a, .block-pagination a, .pageLine a").forEach(function (a) {
         let t = a.text().trim();
         if (t === "»" || t === "›" || t === "下一頁" || t === "下一页") next = true;
         let href = a.attr("href") || "";
