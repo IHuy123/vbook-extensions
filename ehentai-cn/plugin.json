@@ -1,0 +1,31 @@
+{
+  "config": {
+    "DOMAIN": {
+      "default": "https://e-hentai.org",
+      "format": "text",
+      "mode": "input",
+      "title": "Domain"
+    },
+    "delay": 100,
+    "thread_num": 5
+  },
+  "metadata": {
+    "author": "IHuy",
+    "description": "Đọc truyện tranh tiếng Trung trên e-hentai.org (Doujinshi, Manga, Misc), tự lọc language:chinese, có Top hôm qua/tháng",
+    "locale": "zh",
+    "name": "E-Hentai Chinese",
+    "nsfw": true,
+    "regexp": "(https?://)?(www\\.)?e-hentai\\.org/g/\\d+/[a-z0-9]+/?",
+    "source": "https://e-hentai.org",
+    "type": "comic",
+    "version": 1
+  },
+  "script": {
+    "chap": "chap.js",
+    "detail": "detail.js",
+    "genre": "genre.js",
+    "home": "home.js",
+    "search": "search.js",
+    "toc": "toc.js"
+  }
+}
