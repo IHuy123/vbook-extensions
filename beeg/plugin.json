@@ -1,0 +1,42 @@
+{
+  "metadata": {
+    "name": "Beeg",
+    "author": "IHuy",
+    "version": 1,
+    "source": "https://beeg.com",
+    "description": "Xem video Beeg: Home tieng Viet, The loai kenh/dien vien/tag, HLS 360p-1080p",
+    "locale": "en_US",
+    "regexp": "^(https?://)?(www\\.)?beeg\\.com/-0\\d+.*$",
+    "type": "video",
+    "nsfw": true,
+    "encrypt": true
+  },
+  "script": {
+    "home": "home.js",
+    "genre": "genre.js",
+    "search": "search.js",
+    "detail": "detail.js",
+    "toc": "toc.js",
+    "chap": "chap.js",
+    "track": "track.js"
+  },
+  "config": {
+    "QUALITY": {
+      "title": "Chất lượng mặc định",
+      "subtitle": "Tự động theo mạng, hoặc cố định một mức",
+      "default": "Tự động",
+      "values": [
+        "Tự động",
+        "360p",
+        "540p",
+        "720p",
+        "1080p"
+      ],
+      "mode": "select"
+    }
+  },
+  "connection": {
+    "thread_num": 3,
+    "delay": 200
+  }
+}

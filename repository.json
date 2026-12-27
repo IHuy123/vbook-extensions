@@ -110,6 +110,17 @@
       "type": "video",
       "locale": "en_US",
       "tag": "nsfw"
+    },
+    {
+      "name": "Beeg",
+      "author": "IHuy",
+      "path": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/beeg/plugin.zip",
+      "version": 1,
+      "source": "https://beeg.com",
+      "icon": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/beeg/icon.png",
+      "description": "Xem video Beeg: Home tiếng Việt, Thể loại kênh/diễn viên/tag, HLS 360p-1080p",
+      "type": "video",
+      "locale": "en_US"
     }
   ]
 }
