@@ -98,6 +98,18 @@
       "type": "comic",
       "locale": "zh",
       "tag": "nsfw"
+    },
+    {
+      "name": "TikPorn",
+      "author": "IHuy",
+      "path": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/tikporn/plugin.zip",
+      "icon": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/tikporn/icon.png",
+      "version": 4,
+      "source": "https://tikporn.co",
+      "description": "Clip dọc ngắn 18+ từ tikporn.co (RedGIFs): thịnh hành, chuyên mục hot, kênh, tìm kiếm, vuốt xem như TikTok.",
+      "type": "video",
+      "locale": "en_US",
+      "tag": "nsfw"
     }
   ]
 }

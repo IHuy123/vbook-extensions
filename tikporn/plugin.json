@@ -1,0 +1,73 @@
+{
+  "metadata": {
+    "name": "TikPorn",
+    "author": "IHuy",
+    "version": 4,
+    "source": "https://tikporn.co",
+    "description": "Clip dọc ngắn 18+ từ tikporn.co (RedGIFs): thịnh hành, 95+ chuyên mục, kênh, tìm kiếm, vuốt xem như TikTok.",
+    "locale": "en_US",
+    "regexp": "^(https?://)?(www\\.)?tikporn\\.co/clip/[A-Za-z0-9]+.*$",
+    "type": "video",
+    "nsfw": true,
+    "encrypt": false
+  },
+  "script": {
+    "home": "home.js",
+    "genre": "genre.js",
+    "search": "search.js",
+    "detail": "detail.js",
+    "toc": "toc.js",
+    "chap": "chap.js",
+    "track": "track.js"
+  },
+  "config": {
+    "DOMAIN": {
+      "title": "Tên miền",
+      "subtitle": "Đổi khi site đổi tên miền",
+      "default": "https://tikporn.co",
+      "mode": "input",
+      "format": "text"
+    },
+    "QUALITY": {
+      "title": "Chất lượng mặc định",
+      "subtitle": "SD nhẹ và mượt, HD nét hơn nhưng nặng gấp 5-7 lần",
+      "default": "SD",
+      "values": [
+        "SD",
+        "HD"
+      ],
+      "mode": "select"
+    },
+    "VERTICAL": {
+      "title": "Chỉ clip dọc",
+      "subtitle": "Bật: chỉ hiện clip dọc kiểu TikTok. Tắt: hiện cả clip ngang",
+      "default": "Bật",
+      "values": [
+        "Bật",
+        "Tắt"
+      ],
+      "mode": "select"
+    },
+    "ORDER": {
+      "title": "Sắp xếp danh sách",
+      "subtitle": "Xem nhiều: clip nhiều lượt xem trước. Mới nhất: clip mới đăng trước",
+      "default": "Xem nhiều",
+      "values": [
+        "Xem nhiều",
+        "Mới nhất"
+      ],
+      "mode": "select"
+    },
+    "DURATION": {
+      "title": "Độ dài clip",
+      "subtitle": "Tất cả, hoặc chỉ clip ngắn/dài",
+      "default": "Dài >30 giây",
+      "values": [
+        "Tất cả",
+        "Ngắn ≤15 giây",
+        "Dài >30 giây"
+      ],
+      "mode": "select"
+    }
+  }
+}
