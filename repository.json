@@ -121,6 +121,17 @@
       "description": "Xem video Beeg: Home tiếng Việt, Thể loại kênh/diễn viên/tag, HLS 360p-1080p",
       "type": "video",
       "locale": "en_US"
+    },
+    {
+      "name": "trxs",
+      "author": "IHuy",
+      "path": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/trxs/plugin.zip",
+      "version": 1,
+      "source": "https://www.trxs.cc",
+      "icon": "https://raw.githubusercontent.com/IHuy123/vbook-extensions/main/trxs/icon.png",
+      "description": "Đọc tiểu thuyết đồng nhân tiếng Trung trên trxs.cc: Mới nhất, Toàn bản, Đang ra, Điểm cao",
+      "type": "novel",
+      "locale": "zh_CN"
     }
   ]
 }

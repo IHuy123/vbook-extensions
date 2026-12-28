@@ -1,0 +1,34 @@
+{
+  "metadata": {
+    "name": "trxs",
+    "author": "IHuy",
+    "version": 1,
+    "source": "https://www.trxs.cc",
+    "description": "Đọc tiểu thuyết đồng nhân tiếng Trung trên trxs.cc: Mới nhất, Toàn bản, Đang ra, Điểm cao",
+    "locale": "zh_CN",
+    "regexp": "^(https?://)?(www\\.)?trxs\\.cc/tongren/\\d+\\.html.*$",
+    "type": "novel",
+    "nsfw": false,
+    "encrypt": true
+  },
+  "script": {
+    "home": "home.js",
+    "genre": "genre.js",
+    "search": "search.js",
+    "detail": "detail.js",
+    "toc": "toc.js",
+    "chap": "chap.js"
+  },
+  "config": {
+    "DOMAIN": {
+      "title": "Domain",
+      "default": "https://www.trxs.cc",
+      "mode": "input",
+      "format": "text"
+    }
+  },
+  "connection": {
+    "thread_num": 3,
+    "delay": 300
+  }
+}
