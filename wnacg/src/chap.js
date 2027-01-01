@@ -4,14 +4,39 @@ function execute(url) {
     let aid = extractAid(url);
     if (!aid) return Response.error("Cannot extract aid");
 
-    // photos-item-aid is the clean data source used by the modern slide reader.
-    // Much smaller and cleaner than photos-gallery (no document.writeln escaping).
-    let itemUrl = absUrl("/photos-item-aid-" + aid + ".html");
-    let response = fetch(itemUrl);
-    if (!response.ok) return Response.error("HTTP " + response.status);
-    let html = response.text();
-
     let images = [];
+
+    // photos-gallery still lists every page URL in plain text.
+    // photos-item-aid now only exposes the first 3 pages (rest encrypted p_enc),
+    // so gallery is the primary source.
+    let galleryUrl = absUrl("/photos-gallery-aid-" + aid + ".html");
+    let gRes = fetch(galleryUrl);
+    if (gRes.ok) {
+        let gHtml = gRes.text();
+        let re = /url:\s*fast_img_host\s*\+\s*\\"([^\\"]+)\\"/g;
+        let m;
+        while ((m = re.exec(gHtml)) !== null) {
+            let u = m[1];
+            if (u.indexOf("/themes/") !== -1 || u.indexOf("shoucang") !== -1) continue;
+            images.push(absUrl(u));
+        }
+        if (images.length === 0) {
+            re = /url:\s*fast_img_host\s*\+\s*"([^"]+)"/g;
+            while ((m = re.exec(gHtml)) !== null) {
+                let u = m[1];
+                if (u.indexOf("/themes/") !== -1 || u.indexOf("shoucang") !== -1) continue;
+                images.push(absUrl(u));
+            }
+        }
+    }
+
+    let html = "";
+    if (images.length === 0) {
+        let itemUrl = absUrl("/photos-item-aid-" + aid + ".html");
+        let response = fetch(itemUrl);
+        if (!response.ok) return Response.error("HTTP " + response.status);
+        html = response.text();
+    }
 
     // Primary: mReader.initData({"page_url":[...], ...}) — may contain trailing commas
     let startMark = '"page_url"';
@@ -48,30 +73,6 @@ function execute(url) {
                     }
                 } catch (e) {
                     // fall through to regex
-                }
-            }
-        }
-    }
-
-    // Fallback: gallery page with escaped writeln
-    if (images.length === 0) {
-        let galleryUrl = absUrl("/photos-gallery-aid-" + aid + ".html");
-        let gRes = fetch(galleryUrl);
-        if (gRes.ok) {
-            let gHtml = gRes.text();
-            let re = /url:\s*fast_img_host\s*\+\s*\\"([^\\"]+)\\"/g;
-            let m;
-            while ((m = re.exec(gHtml)) !== null) {
-                let u = m[1];
-                if (u.indexOf("/themes/") !== -1 || u.indexOf("shoucang") !== -1) continue;
-                images.push(absUrl(u));
-            }
-            if (images.length === 0) {
-                re = /url:\s*fast_img_host\s*\+\s*"([^"]+)"/g;
-                while ((m = re.exec(gHtml)) !== null) {
-                    let u = m[1];
-                    if (u.indexOf("/themes/") !== -1 || u.indexOf("shoucang") !== -1) continue;
-                    images.push(absUrl(u));
                 }
             }
         }
